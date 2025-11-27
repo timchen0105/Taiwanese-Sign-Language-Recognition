@@ -4,7 +4,7 @@ import os
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import LSTM, Dense, Dropout, Bidirectional
 from tensorflow.keras.utils import to_categorical
-from tensorflow.keras.callbacks import ModelCheckpoint, EarlyStopping
+from tensorflow.keras.callbacks import ModelCheckpoint, EarlyStopping, ReduceLROnPlateau
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 
@@ -105,10 +105,13 @@ model.summary()
 
 # E. 設定 Callbacks (訓練過程中的小工具)
 # 如果驗證集 loss 連續 10 個 epoch 沒有下降，就提早停止訓練
-early_stopping = EarlyStopping(monitor='val_loss', patience=10, restore_best_weights=True)
+early_stopping = EarlyStopping(monitor='val_loss', patience=50, restore_best_weights=True)
 
 # 儲存表現最好的模型
 checkpoint = ModelCheckpoint('tsl_model_best.h5', monitor='val_accuracy', save_best_only=True)
+
+# 如果 val_loss 5 個 epoch 都沒降，就把學習率乘上 0.5
+lr_scheduler = ReduceLROnPlateau(monitor='val_loss', factor=0.5, patience=5, min_lr=0.00001)
 
 # F. 開始訓練
 history = model.fit(
@@ -116,7 +119,7 @@ history = model.fit(
     epochs=EPOCHS, 
     batch_size=BATCH_SIZE, 
     validation_data=(X_test, y_test),
-    callbacks=[early_stopping, checkpoint]
+    callbacks=[early_stopping, checkpoint, lr_scheduler]
 )
 
 # G. 儲存最終結果
